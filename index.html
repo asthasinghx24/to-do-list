@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My To-Do List</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #211638, #39265c);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    width: 450px;
+    max-width: 100%;
+    background: #fff;
+    padding: 30px;
+    border-radius: 22px;
+    box-shadow: 0 20px 50px #0005;
+}
+
+h1 {
+    color: #39265c;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #999;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.input-area {
+    display: flex;
+    gap: 8px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    outline: none;
+    font-size: 14px;
+}
+
+input:focus {
+    border-color: #8757c5;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+.add-btn {
+    background: #8757c5;
+    color: white;
+    padding: 12px 18px;
+}
+
+.filters {
+    display: flex;
+    gap: 8px;
+    margin: 22px 0;
+}
+
+.filter {
+    flex: 1;
+    padding: 9px;
+    background: #f0ebf8;
+    color: #69479a;
+}
+
+.filter.active {
+    background: #8757c5;
+    color: white;
+}
+
+ul {
+    list-style: none;
+}
+
+li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f8f6fb;
+    padding: 13px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+li span {
+    flex: 1;
+    overflow-wrap: anywhere;
+    color: #333;
+}
+
+li.completed span {
+    text-decoration: line-through;
+    color: #aaa;
+}
+
+.check {
+    width: 19px;
+    height: 19px;
+    accent-color: #8757c5;
+    cursor: pointer;
+}
+
+.delete {
+    background: #ffe5e5;
+    color: #dc4545;
+    padding: 7px 10px;
+}
+
+.empty {
+    text-align: center;
+    color: #aaa;
+    padding: 25px 0;
+}
+
+.footer {
+    margin-top: 20px;
+    color: #999;
+    font-size: 13px;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>My Tasks ✨</h1>
+<p class="subtitle">Organise your day, one task at a time.</p>
+
+<div class="input-area">
+    <input id="taskInput" type="text" placeholder="Add a new task...">
+    <button class="add-btn" onclick="addTask()">Add +</button>
+</div>
+
+<div class="filters">
+    <button class="filter active" onclick="setFilter('all', this)">All</button>
+    <button class="filter" onclick="setFilter('active', this)">Active</button>
+    <button class="filter" onclick="setFilter('completed', this)">Done</button>
+</div>
+
+<ul id="taskList"></ul>
+
+<p class="footer" id="taskCount">0 tasks remaining</p>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("myTasks")) || [];
+let currentFilter = "all";
+
+function saveTasks() {
+    localStorage.setItem("myTasks", JSON.stringify(tasks));
+    renderTasks();
+}
+
+function addTask() {
+    const input = document.getElementById("taskInput");
+    const text = input.value.trim();
+
+    if (!text) {
+        alert("Please enter a task!");
+        return;
+    }
+
+    tasks.push({
+        id: Date.now(),
+        text: text,
+        completed: false
+    });
+
+    input.value = "";
+    saveTasks();
+}
+
+function toggleTask(id) {
+    tasks = tasks.map(task =>
+        task.id === id
+            ? {...task, completed: !task.completed}
+            : task
+    );
+    saveTasks();
+}
+
+function deleteTask(id) {
+    tasks = tasks.filter(task => task.id !== id);
+    saveTasks();
+}
+
+function setFilter(filter, button) {
+    currentFilter = filter;
+
+    document.querySelectorAll(".filter").forEach(btn =>
+        btn.classList.remove("active")
+    );
+
+    button.classList.add("active");
+    renderTasks();
+}
+
+function renderTasks() {
+    const list = document.getElementById("taskList");
+
+    let filtered = tasks.filter(task => {
+        if (currentFilter === "active") return !task.completed;
+        if (currentFilter === "completed") return task.completed;
+        return true;
+    });
+
+    list.innerHTML = "";
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<p class="empty">No tasks here! 🌸</p>';
+    }
+
+    filtered.forEach(task => {
+        const li = document.createElement("li");
+
+        if (task.completed) li.classList.add("completed");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "check";
+        checkbox.checked = task.completed;
+        checkbox.addEventListener("change", () => toggleTask(task.id));
+
+        const span = document.createElement("span");
+        span.textContent = task.text;
+
+        const del = document.createElement("button");
+        del.className = "delete";
+        del.textContent = "Delete";
+        del.addEventListener("click", () => deleteTask(task.id));
+
+        li.append(checkbox, span, del);
+        list.appendChild(li);
+    });
+
+    const remaining = tasks.filter(task => !task.completed).length;
+    document.getElementById("taskCount").textContent =
+        remaining + " tasks remaining";
+}
+
+document.getElementById("taskInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") addTask();
+});
+
+renderTasks();
+</script>
+
+</body>
+</html>
